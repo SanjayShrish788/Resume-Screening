@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Screening Result - AI Resume Screening{% endblock %}
+{% block content %}
+
+<div class="result-header">
+  <h2>Screening Result</h2>
+  <p class="subtitle">{{ filename }}</p>
+</div>
+
+<div class="result-grid">
+  <div class="result-box verdict-{{ verdict | lower | replace(' ', '-') }}">
+    <span class="result-label">Verdict</span>
+    <span class="result-value">{{ verdict }}</span>
+  </div>
+
+  <div class="result-box score-box">
+    <span class="result-label">AI Score</span>
+    <span class="result-value">{{ ai_score }}</span>
+    <div class="score-bar">
+      <div class="score-bar-fill" style="width: {{ ai_score }}%;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Predicted Best-Fit Category</h3>
+  <p class="subtitle">NLP (TF-IDF) match between detected skills and trained category profiles.</p>
+  {% for c in categories %}
+    <div class="category-row">
+      <span class="category-name">{{ c.category }}</span>
+      <div class="score-bar category-bar">
+        <div class="score-bar-fill" style="width: {{ c.confidence }}%;"></div>
+      </div>
+      <span class="category-confidence">{{ c.confidence }}%</span>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h3>Skills Detected</h3>
+  {% if parsed.skills %}
+    {% for skill in parsed.skills %}<span class="chip chip-match">{{ skill }}</span>{% endfor %}
+  {% else %}
+    <span class="muted">No recognized technical skills detected.</span>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Project Analysis</h3>
+  <p class="subtitle">What the model weighs most heavily: how many projects, and how technically substantial they are.</p>
+  <div class="result-grid">
+    <div class="result-box mini-box">
+      <span class="result-label">Projects Detected</span>
+      <span class="result-value">{{ project_info.project_count }}</span>
+    </div>
+    <div class="result-box mini-box">
+      <span class="result-label">Technical Depth</span>
+      <span class="result-value">{{ project_info.technical_depth_pct }}%</span>
+      <div class="score-bar">
+        <div class="score-bar-fill" style="width: {{ project_info.technical_depth_pct }}%;"></div>
+      </div>
+    </div>
+  </div>
+  <p class="result-sub">Recognized skills actually demonstrated within the projects section:</p>
+  {% if project_info.skills_demonstrated %}
+    {% for skill in project_info.skills_demonstrated %}<span class="chip chip-match">{{ skill }}</span>{% endfor %}
+  {% else %}
+    <span class="muted">None detected in the projects section</span>
+  {% endif %}
+
+  <details class="raw-projects">
+    <summary>View extracted projects text</summary>
+    <pre>{{ projects_section if projects_section else "No 'Projects' section was detected in this resume." }}</pre>
+  </details>
+</div>
+
+<div class="card">
+  <h3>Resume Health Checklist</h3>
+  <ul class="checklist">
+    <li class="{{ 'check-pass' if checklist.has_skills else 'check-fail' }}">
+      {{ '✓' if checklist.has_skills else '✗' }} Recognized technical skills listed
+    </li>
+    <li class="{{ 'check-pass' if checklist.has_projects else 'check-fail' }}">
+      {{ '✓' if checklist.has_projects else '✗' }} At least one project described
+    </li>
+    <li class="{{ 'check-pass' if checklist.has_education else 'check-fail' }}">
+      {{ '✓' if checklist.has_education else '✗' }} Education mentioned
+    </li>
+    <li class="{{ 'check-pass' if checklist.has_certification else 'check-fail' }}">
+      {{ '✓' if checklist.has_certification else '✗' }} Certifications mentioned
+    </li>
+    <li class="{{ 'check-pass' if checklist.has_experience else 'check-fail' }}">
+      {{ '✓' if checklist.has_experience else '✗' }} Measurable years of experience stated
+    </li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Other Extracted Info</h3>
+  <table class="extracted-table">
+    <tr>
+      <th>Education</th>
+      <td>{% if parsed.education %}{{ parsed.education | join(', ') }}{% else %}<span class="muted">Not detected</span>{% endif %}</td>
+    </tr>
+    <tr>
+      <th>Certifications</th>
+      <td>
+        {% if parsed.certifications %}
+          {% for cert in parsed.certifications %}{{ cert }}<br>{% endfor %}
+        {% else %}
+          <span class="muted">Not detected</span>
+        {% endif %}
+      </td>
+    </tr>
+    <tr>
+      <th>Experience (years)</th>
+      <td>{{ parsed.experience_years }}</td>
+    </tr>
+  </table>
+</div>
+
+<a href="{{ url_for('index') }}" class="btn-secondary">Screen another resume</a>
+{% endblock %}

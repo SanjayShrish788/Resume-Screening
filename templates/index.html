@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Screen a Resume - AI Resume Screening{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <h1>Upload a resume. Get an instant, NLP-backed <span class="accent">screening report</span>.</h1>
+  <p>No job description needed. Skills, education, certifications, and project depth are extracted straight from
+     the document, a TF-IDF model predicts the candidate's best-fit role, and a trained model scores the resume
+     and recommends a verdict.</p>
+</section>
+
+<section class="how-it-works">
+  <div class="step">
+    <span class="step-number">1</span>
+    <h3>Upload the resume</h3>
+    <p>PDF, DOCX, or TXT.</p>
+  </div>
+  <div class="step">
+    <span class="step-number">2</span>
+    <h3>NLP extracts &amp; classifies</h3>
+    <p>Skills, education, certifications, experience, and the projects section are parsed; a TF-IDF model predicts the best-fit category.</p>
+  </div>
+  <div class="step">
+    <span class="step-number">3</span>
+    <h3>Get a score &amp; verdict</h3>
+    <p>A trained model scores the resume on skill breadth and project depth, then recommends Shortlist / Hold / Reject.</p>
+  </div>
+</section>
+
+<form action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data" class="screening-form">
+  <div class="card">
+    <label for="resume" id="dropzone" class="dropzone">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M12 16V4M12 4l-4 4M12 4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="dropzone-text">Drag &amp; drop a resume, or click to browse</span>
+      <span class="dropzone-filename" id="dropzone-filename">PDF, DOCX, or TXT</span>
+    </label>
+    <input type="file" id="resume" name="resume" accept=".pdf,.docx,.txt" required hidden>
+
+    <button type="submit" class="btn-primary btn-block">Screen Resume</button>
+  </div>
+</form>
+
+<script>
+  const fileInput = document.getElementById('resume');
+  const dropzone = document.getElementById('dropzone');
+  const dropzoneFilename = document.getElementById('dropzone-filename');
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) {
+      dropzoneFilename.textContent = fileInput.files[0].name;
+      dropzone.classList.add('has-file');
+    }
+  });
+
+  ['dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      dropzone.classList.toggle('dragover', eventName === 'dragover');
+    });
+  });
+  dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer.files.length) {
+      // Directly assigning e.dataTransfer.files to fileInput.files is read-only
+      // in Firefox and Safari. Use a DataTransfer object for cross-browser support.
+      const dt = new DataTransfer();
+      Array.from(e.dataTransfer.files).forEach(f => dt.items.add(f));
+      fileInput.files = dt.files;
+      dropzoneFilename.textContent = e.dataTransfer.files[0].name;
+      dropzone.classList.add('has-file');
+    }
+  });
+</script>
+{% endblock %}
